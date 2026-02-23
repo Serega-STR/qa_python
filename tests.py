@@ -13,7 +13,11 @@ from data import (
     GENRE_COMEDY,
     GENRE_HORRORS,
     ALL_GENRES,
-    TOO_LONG_NAME )
+    TOO_LONG_NAME,
+    TOO_LONG_NAME2,
+    TOO_LONG_NAME3,
+    NAME_39_CHARS,
+    NAME_40_CHARS)
 
 # фикстуры / fixtures
 
@@ -56,24 +60,38 @@ class TestBooksCollector:
         books_collector.add_new_book(NAME)
         assert NAME in books_collector.books_genre and len(books_collector.books_genre) == 1
         for book_name in books_collector.books_genre:
-            assert len(book_name) <= 40, f'Имя книги {book_name} имеет длину {len(book_name)} символа. Нельзя добавить имя больше 40 символов!'
+            assert len(book_name) <= 40
 
-    # 1а добавляем 5 книг с различным корректным именем
+    # 1а добавляем 5 книг с различным корректным именем (в т.ч. содержащим цифры, спецсимволы; англ., рус. буквы; написанные только строчными или прописными буквами)
 
     @pytest.mark.parametrize('parametrize_name', [NAME, NAME2, NAME3, NAME4, NAME5])
     def test_add_new_book_adds_5_books_with_valid_different_name(self, parametrize_name, books_collector):
         books_collector.add_new_book(parametrize_name)
         assert parametrize_name in books_collector.books_genre
         assert len(books_collector.books_genre) == 1
+    
+    # 1б добавление книги валидным с числом символов (больше 0 и меньше 41)
+    @pytest.mark.parametrize('parametrize_name', ['a', 'аа', NAME, NAME_39_CHARS, NAME_40_CHARS])
+    def test_add_new_book_add_books_len_name_more_0_and_less_41_symbols(self, parametrize_name, books_collector):
+        books_collector.add_new_book(parametrize_name)
+        assert parametrize_name in books_collector.books_genre
+        assert len(books_collector.books_genre) == 1
 
-    # 2 - добавляем 1 книгу с НЕкорректным именем
-
-    def test_add_new_book_not_adds_book_with_name_longer_than_40_symbols(self, books_collector):
-        books_collector.add_new_book(TOO_LONG_NAME)
-        assert TOO_LONG_NAME not in books_collector.books_genre
+    # 1в пробуем добавить книгу с пустым именем (0 символов)
+    def test_add_new_book_not_adds_books_len_name_0_symbols(self, books_collector):
+        books_collector.add_new_book('')
+        assert '' not in books_collector.books_genre
         assert len(books_collector.books_genre) == 0
 
-    # 2a - добавляем одну и ту же книгу дважды
+
+    # 2 - пробуем добавить книгу со слишком длинным именем (41, 42, 50 символов)
+    @pytest.mark.parametrize('parametrize_name', [TOO_LONG_NAME, TOO_LONG_NAME2, TOO_LONG_NAME3])
+    def test_add_new_book_not_adds_book_with_name_longer_than_40_symbols(self, parametrize_name, books_collector):
+        books_collector.add_new_book(parametrize_name)
+        assert parametrize_name not in books_collector.books_genre
+        assert len(books_collector.books_genre) == 0
+
+    # 2a - пробуем добавить одну и ту же книгу дважды
 
     def test_add_new_book_adds_two_book_with_same_name_no_duplicate(self, books_collector):
         books_collector.add_new_book(NAME)
@@ -139,15 +157,17 @@ class TestBooksCollector:
 
     # 8 - добавляем книгу в Избранное
 
-    @pytest.mark.parametrize('parametrize_name', [[NAME, NAME2, NAME3, NAME4]])
-    def test_add_book_in_favorites_returns_list_favorites_books(self, parametrize_name, books_collector):
-        for book_name in parametrize_name:
-            books_collector.add_new_book(book_name)
-        books_collector.add_book_in_favorites(parametrize_name[0])
-        books_collector.add_book_in_favorites(parametrize_name[1])
-        assert len(books_collector.favorites) == 2
-        assert parametrize_name[0] in books_collector.favorites and parametrize_name[1] in books_collector.favorites
-        assert parametrize_name[2] not in books_collector.favorites and parametrize_name[3] not in books_collector.favorites
+    def test_add_book_in_favorites_returns_list_favorites_books(self, books_collector):
+        books_collector.add_new_book(NAME)
+        books_collector.add_book_in_favorites(NAME)
+        assert len(books_collector.favorites) == 1
+        assert NAME in books_collector.favorites
+
+    # 8a пробуем добавить в избранное книгу, не находящуюся в коллекции
+    def test_add_book_in_favorites_not_adds_book_not_in_collection(self, books_collector):
+        books_collector.add_book_in_favorites(NAME)
+        assert NAME not in books_collector.get_list_of_favorites_books()
+        assert len(books_collector.get_list_of_favorites_books()) == 0
 
     # 9 - удаляем книгу из Избранного
 
